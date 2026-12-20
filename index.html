@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="组装电脑选购助手——拼多多新品价与闲鱼二手价对比，帮你装机比价做决定。" />
+  <title>组装电脑选购助手</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">PC</div>
+        <div>
+          <h1>组装电脑选购助手</h1>
+          <p>拼多多新品价 · 闲鱼二手价，一处对比，装机不纠结</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="source-badge" id="sourceBadge">数据源：示例数据</span>
+        <button class="btn btn-ghost" id="themeBtn" type="button" title="切换主题">切换主题</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 数据说明横幅 -->
+    <div class="notice" id="notice">
+      <div class="notice-icon" aria-hidden="true">i</div>
+      <div class="notice-body">
+        <strong>关于价格数据</strong>
+        <p>当前展示的是<strong>示例数据</strong>，用于演示比价功能。拼多多、闲鱼没有公开的实时价格接口，浏览器端无法直接抓取真实价格。若需真实数据，可接入你自己的后端或授权数据服务（见 README 的“接入真实数据”一节）。</p>
+      </div>
+      <button class="notice-close" id="noticeClose" type="button" aria-label="关闭">×</button>
+    </div>
+
+    <!-- 统计卡片 -->
+    <section class="stats" aria-label="价格概览">
+      <div class="stat-card">
+        <div class="stat-label">配件数量</div>
+        <div class="stat-value" id="statCount">0</div>
+        <div class="stat-sub">件配件</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">新品总价</div>
+        <div class="stat-value" id="statNew">¥0</div>
+        <div class="stat-sub">拼多多参考价</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">二手总价</div>
+        <div class="stat-value" id="statUsed">¥0</div>
+        <div class="stat-sub">闲鱼参考价</div>
+      </div>
+      <div class="stat-card highlight">
+        <div class="stat-label">全部买二手可省</div>
+        <div class="stat-value" id="statSave">¥0</div>
+        <div class="stat-sub" id="statSavePct">比新品省 0%</div>
+      </div>
+    </section>
+
+    <!-- 智能装机方案 -->
+    <section class="builder" id="builder" aria-label="智能装机方案">
+      <div class="builder-head">
+        <div>
+          <h2>按预算生成装机方案</h2>
+          <p>填写预算，自动从候选配件库中挑一套接口匹配、电源够用的配置，力争性能分最高。</p>
+        </div>
+        <span class="builder-badge">智能推荐</span>
+      </div>
+      <div class="builder-form">
+        <label class="field">
+          <span>预算金额（元）</span>
+          <input type="number" id="budgetInput" min="500" step="100" value="5000" placeholder="例如 5000" />
+        </label>
+        <label class="field">
+          <span>价格参考</span>
+          <select id="priceModeSelect" class="select">
+            <option value="newPrice">拼多多新品价</option>
+            <option value="usedPrice">闲鱼二手价</option>
+          </select>
+        </label>
+        <label class="check-field">
+          <input type="checkbox" id="includeMonitor" checked />
+          <span>包含显示器</span>
+        </label>
+        <button class="btn btn-primary" id="buildBtn" type="button">生成装机方案</button>
+      </div>
+      <div class="builder-result" id="builderResult" hidden>
+        <div class="result-summary">
+          <div><span class="rs-label">方案花费</span><strong id="resultCost">¥0</strong></div>
+          <div><span class="rs-label">预算剩余</span><strong id="resultRemain">¥0</strong></div>
+          <div><span class="rs-label">综合评分</span><strong id="resultScore">0</strong></div>
+          <div><span class="rs-label">全买二手可省</span><strong id="resultSave">¥0</strong></div>
+        </div>
+        <div class="result-warn" id="resultWarn" hidden></div>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th>分类</th><th>型号</th>
+              <th class="num">新品价</th><th class="num">二手价</th>
+              <th class="num">采用价</th><th class="num">性能分</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+        <div class="result-notes" id="resultNotes"></div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="importPlanBtn" type="button">一键加入配件清单</button>
+          <span class="result-tip" id="resultTip"></span>
+        </div>
+      </div>
+      <p class="builder-foot">评分是本应用为方便比较设定的参考值，不代表权威性能测试；价格为示例数据，实际以下单页面为准。</p>
+    </section>
+
+    <!-- 工具栏 -->
+    <section class="toolbar" aria-label="操作工具栏">
+      <div class="toolbar-left">
+        <button class="btn btn-primary" id="addBtn" type="button">+ 添加配件</button>
+        <button class="btn btn-secondary" id="resetBtn" type="button">恢复示例数据</button>
+      </div>
+      <div class="toolbar-right">
+        <select id="categoryFilter" class="select" aria-label="按分类筛选">
+          <option value="">全部分类</option>
+        </select>
+        <input type="search" id="searchInput" class="search" placeholder="搜索配件名称或型号…" aria-label="搜索配件" />
+        <select id="sortSelect" class="select" aria-label="排序方式">
+          <option value="default">默认顺序</option>
+          <option value="save-desc">按省钱金额↓</option>
+          <option value="new-asc">按新品价↑</option>
+          <option value="used-asc">按二手价↑</option>
+          <option value="name-asc">按名称</option>
+        </select>
+        <button class="btn btn-ghost" id="exportBtn" type="button">导出</button>
+        <button class="btn btn-ghost" id="importBtn" type="button">导入</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+      </div>
+    </section>
+
+    <!-- 配件表 -->
+    <section class="table-wrap" aria-label="配件清单">
+      <table class="parts-table">
+        <thead>
+          <tr>
+            <th>分类</th>
+            <th>配件名称</th>
+            <th>型号 / 规格</th>
+            <th class="num">拼多多新品价</th>
+            <th class="num">闲鱼二手价</th>
+            <th class="num">差价</th>
+            <th class="num">省</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="partsBody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" hidden>
+        <p>还没有配件数据</p>
+        <button class="btn btn-primary" id="emptyAddBtn" type="button">添加第一件配件</button>
+      </div>
+    </section>
+
+    <!-- 小计说明 -->
+    <section class="summary">
+      <p>提示：差价 = 新品价 − 二手价；“省”表示买二手相对新品的比例。价格均为参考示例，实际以下单页面为准。</p>
+    </section>
+  </main>
+
+  <!-- 添加/编辑弹窗 -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">添加配件</h2>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <form id="partForm" class="modal-form">
+        <input type="hidden" id="editId" value="" />
+        <label>配件分类
+          <select id="fCategory" class="select" required></select>
+        </label>
+        <label>配件名称
+          <input type="text" id="fName" required maxlength="30" placeholder="例如：显卡" />
+        </label>
+        <label>型号 / 规格
+          <input type="text" id="fModel" required maxlength="60" placeholder="例如：RTX 4060 8G" />
+        </label>
+        <div class="form-row">
+          <label>拼多多新品价（元）
+            <input type="number" id="fNew" required min="0" step="0.01" placeholder="0.00" />
+          </label>
+          <label>闲鱼二手价（元）
+            <input type="number" id="fUsed" required min="0" step="0.01" placeholder="0.00" />
+          </label>
+        </div>
+        <p class="form-error" id="formError" hidden></p>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close>取消</button>
+          <button class="btn btn-primary" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 确认弹窗 -->
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-backdrop" data-confirm-close></div>
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-header">
+        <h2 id="confirmTitle">确认删除</h2>
+      </div>
+      <p class="confirm-text" id="confirmText">确定要删除这条配件吗？</p>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-confirm-close>取消</button>
+        <button class="btn btn-danger" id="confirmDelBtn" type="button">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>组装电脑选购助手 · 低代码开发实践结课作品</p>
+      <p class="footer-note">示例数据仅供演示，价格以实际平台为准。本项目不含真实价格抓取功能。</p>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
